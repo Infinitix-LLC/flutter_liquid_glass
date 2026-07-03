@@ -2,11 +2,33 @@ import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/fake_glass.dart' show RawFakeGlass;
 
 import 'shared.dart';
 
 void main() {
   group('FakeGlass', () {
+    testWidgets('can render without a color shader', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: RawFakeGlass(
+            settings: LiquidGlassSettings(
+              blur: 0,
+              saturation: 1,
+              chromaticAberration: 0,
+              lightIntensity: 0,
+            ),
+            shape: LiquidRoundedSuperellipse(borderRadius: 40),
+            colorShader: null,
+            child: SizedBox.square(dimension: 100),
+          ),
+        ),
+      );
+
+      expect(find.byType(RawFakeGlass), findsOneWidget);
+    });
+
     goldenTest(
       'renders with zero blur',
       fileName: 'fake_glass_zero_blur',

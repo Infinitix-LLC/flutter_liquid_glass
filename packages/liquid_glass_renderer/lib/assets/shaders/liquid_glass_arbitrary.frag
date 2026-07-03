@@ -10,7 +10,6 @@ precision mediump float;
 #define DEBUG_BLUR_MATTE 0
 
 #include <flutter/runtime_effect.glsl>
-#include "shared.glsl"
 
 // Optimized uniform layout - grouped into vectors for 50% fewer API calls
 layout(location = 0) uniform vec2 uSize;                    // width, height (auto-set by Flutter)
@@ -40,6 +39,10 @@ uniform sampler2D uForegroundTexture;
 // This will be eroded, so that the alpha is always 0 at the edge.
 // This is used to calculate the normal.
 uniform sampler2D uForegroundBlurredTexture;
+
+#define LIQUID_GLASS_BACKGROUND_TEXTURE uBackgroundTexture
+#include "shared.glsl"
+
 layout(location = 0) out vec4 fragColor;
 
 
@@ -60,7 +63,7 @@ vec2 findShapeCenter(vec2 currentUV) {
     float totalAlpha = 0.0;
     
     // Sample in a reasonable radius around the current point
-    int sampleRadius = 10;
+    const int sampleRadius = 10;
     for (int y = -sampleRadius; y <= sampleRadius; y++) {
         for (int x = -sampleRadius; x <= sampleRadius; x++) {
             vec2 sampleUV = currentUV + vec2(float(x), float(y)) * texelSize;
@@ -217,7 +220,6 @@ void main() {
         uLightDirection, 
         uLightIntensity, 
         uAmbientStrength, 
-        uBackgroundTexture, 
         normal,
         foregroundColor.a,
         uGaussianBlur,

@@ -130,11 +130,11 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer>
     if (widget.fake || !ImageFilter.isShaderFilterSupported) {
       if (!ImageFilter.isShaderFilterSupported) {
         logger.warning(
-            'LiquidGlassLayer is only supported when using Impeller at the '
-            'moment. Falling back to FakeGlass for LiquidGlassLayer. '
-            'To prevent this warning, enable Impeller, or set '
-            'LiquidGlassLayer.fake to true before you use liquid glass widgets '
-            'on Skia.');
+            'LiquidGlassLayer uses the full shader renderer only when shader '
+            'filters are supported. Falling back to FakeGlass for '
+            'LiquidGlassLayer on this platform. To prevent this warning, set '
+            'LiquidGlassLayer.fake to true before you use liquid glass '
+            'widgets on non-Impeller platforms.');
       }
 
       return LiquidGlassRenderScope(

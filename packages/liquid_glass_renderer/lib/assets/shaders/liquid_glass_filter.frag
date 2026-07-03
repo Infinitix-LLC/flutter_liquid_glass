@@ -14,8 +14,8 @@ precision mediump float;
 #define DEBUG_NORMALS 0
 
 #include <flutter/runtime_effect.glsl>
-#include "shared.glsl"
-#include "sdf.glsl"
+
+#define MAX_SHAPES 16
 
 // Optimized uniform layout - grouped into vectors for better performance
 layout(location = 0) uniform vec2 uSize;                    // width, height
@@ -38,6 +38,11 @@ layout(location = 5) uniform float uNumShapes;             // numShapes
 layout(location = 6) uniform float uShapeData[MAX_SHAPES * 6];
 
 uniform sampler2D uBlurredTexture;
+
+#define LIQUID_GLASS_BACKGROUND_TEXTURE uBlurredTexture
+#include "shared.glsl"
+#include "sdf.glsl"
+
 layout(location = 0) out vec4 fragColor;
 
 void main() {
@@ -52,7 +57,7 @@ void main() {
     #endif
     
     // Generate shape and calculate normal using shader-specific method
-    float sd = sceneSDF(fragCoord, int(uNumShapes), uShapeData, uBlend);
+    float sd = sceneSDF(fragCoord, int(uNumShapes), uBlend);
     float foregroundAlpha = 1.0 - smoothstep(-2.0, 0.0, sd);
 
     // Early discard for pixels outside glass shapes to reduce overdraw
@@ -62,7 +67,7 @@ void main() {
         return;
     }
 
-    vec3 normal = getNormal(sd, uThickness);
+    vec3 normal = getNormal(fragCoord, sd, uThickness, uBlend);
     
     // Use shared rendering pipeline
     fragColor = renderLiquidGlass(
@@ -77,7 +82,6 @@ void main() {
         uLightDirection, 
         uLightIntensity, 
         uAmbientStrength, 
-        uBlurredTexture, 
         normal,
         foregroundAlpha,
         0.0,

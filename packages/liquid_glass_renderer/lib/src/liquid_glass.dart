@@ -265,6 +265,7 @@ class LiquidGlass extends StatelessWidget {
     if (!ImageFilter.isShaderFilterSupported) {
       return FakeGlass(
         shape: shape,
+        settings: settings,
         shadows: shadows,
         child: child,
       );

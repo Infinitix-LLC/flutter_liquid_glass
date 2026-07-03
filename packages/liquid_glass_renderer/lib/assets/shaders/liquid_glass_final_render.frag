@@ -11,7 +11,6 @@ precision mediump float;
 
 #include <flutter/runtime_effect.glsl>
 #include "displacement_encoding.glsl"
-#include "render.glsl"
 
 uniform vec2 uSize;
 uniform vec2 uGeometryOffset;
@@ -31,6 +30,9 @@ float uSaturation = uLightConfig.z;
 
 uniform sampler2D uBackgroundTexture;
 uniform sampler2D uGeometryTexture;
+
+#define LIQUID_GLASS_BACKGROUND_TEXTURE uBackgroundTexture
+#include "render.glsl"
 
 layout(location = 0) out vec4 fragColor;
 

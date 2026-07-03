@@ -61,33 +61,37 @@ class FakeGlass extends StatelessWidget {
     // If we are in a layer, we accept that layer's backdrop key.
     final backdropKey =
         this.settings == null ? BackdropGroup.of(context)?.backdropKey : null;
+    final glassChild = Opacity(
+      opacity: settings.visibility.clamp(0, 1),
+      child: GlassGlowLayer(
+        child: child,
+      ),
+    );
     return GlassShadow(
       shape: shape,
       shadows: shadows,
       settings: settings,
       child: OptimizedClip(
         shape: shape,
-        child: ShaderBuilder(
-          assetKey: ShaderKeys.fakeGlassColor,
-          (context, shader, child) => RawFakeGlass(
-            shape: shape,
-            settings: settings,
-            backdropKey: backdropKey,
-            colorShader: shader,
-            child: Opacity(
-              opacity: settings.visibility.clamp(0, 1),
-              child: GlassGlowLayer(
-                child: this.child,
+        child: ui.ImageFilter.isShaderFilterSupported
+            ? ShaderBuilder(
+                assetKey: ShaderKeys.fakeGlassColor,
+                (context, shader, child) => RawFakeGlass(
+                  shape: shape,
+                  settings: settings,
+                  backdropKey: backdropKey,
+                  colorShader: shader,
+                  child: child,
+                ),
+                child: glassChild,
+              )
+            : RawFakeGlass(
+                shape: shape,
+                settings: settings,
+                backdropKey: backdropKey,
+                colorShader: null,
+                child: glassChild,
               ),
-            ),
-          ),
-          child: Opacity(
-            opacity: settings.visibility.clamp(0, 1),
-            child: GlassGlowLayer(
-              child: child,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -110,7 +114,7 @@ class RawFakeGlass extends SingleChildRenderObjectWidget {
 
   final BackdropKey? backdropKey;
 
-  final ui.FragmentShader colorShader;
+  final ui.FragmentShader? colorShader;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
@@ -140,7 +144,7 @@ class _RenderFakeGlass extends RenderProxyBox {
     required LiquidShape shape,
     required LiquidGlassSettings settings,
     required BackdropKey? backdropKey,
-    required ui.FragmentShader colorShader,
+    required ui.FragmentShader? colorShader,
   })  : _shape = shape,
         _settings = settings,
         _backdropKey = backdropKey,
@@ -170,9 +174,9 @@ class _RenderFakeGlass extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  ui.FragmentShader _colorShader;
-  ui.FragmentShader get colorShader => _colorShader;
-  set colorShader(ui.FragmentShader value) {
+  ui.FragmentShader? _colorShader;
+  ui.FragmentShader? get colorShader => _colorShader;
+  set colorShader(ui.FragmentShader? value) {
     if (_colorShader == value) return;
     _colorShader = value;
     markNeedsPaint();
@@ -297,18 +301,19 @@ class _RenderFakeGlass extends RenderProxyBox {
     if (settings.effectiveSaturation == 1) {
       return null; // No saturation change, so no filter needed.
     }
-    if (ui.ImageFilter.isShaderFilterSupported) {
+    final colorShader = _colorShader;
+    if (ui.ImageFilter.isShaderFilterSupported && colorShader != null) {
       // We will use our shader to apply saturation and color at once
       final glassColor = settings.effectiveGlassColor;
 
-      _colorShader.setFloatUniforms((value) {
+      colorShader.setFloatUniforms((value) {
         // uSize (vec2)
         value
           ..setSize(size)
           ..setColor(glassColor)
           ..setFloat(settings.effectiveSaturation);
       });
-      return ui.ImageFilter.shader(_colorShader);
+      return ui.ImageFilter.shader(colorShader);
     }
     // Skia fallback: use a color matrix for saturation only.
     return ui.ColorFilter.matrix(
