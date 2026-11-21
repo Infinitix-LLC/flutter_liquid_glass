@@ -189,13 +189,19 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
 
       needsGeometryUpdate = false;
 
-      final (image, matteBounds) = _buildGeometryImage(
+      final built = _buildGeometryImage(
         shapesWithGeometry,
         boundingBox,
       );
 
-      _geometryImage = image;
-      _geometryMatteBounds = matteBounds;
+      if (built case (final image, final matteBounds)) {
+        _geometryImage = image;
+        _geometryMatteBounds = matteBounds;
+      } else {
+        // The shapes have no area this frame (e.g. mid enter/exit
+        // transition). Skip the glass and try again next frame.
+        needsGeometryUpdate = true;
+      }
     }
 
     if (debugPaintLiquidGlassGeometry) {
@@ -300,7 +306,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   bool needsGeometryUpdate = true;
 
-  (ui.Image, Rect) _buildGeometryImage(
+  /// Returns null when the bounds have no area in device pixels:
+  /// [ui.Picture.toImageSync] throws "Invalid image dimensions" for a 0-sized
+  /// image.
+  (ui.Image, Rect)? _buildGeometryImage(
     List<(RenderLiquidGlassGeometry, GeometryCache, Matrix4)> geometries,
     Rect bounds,
   ) {
@@ -310,6 +319,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     ).snapToPixels(devicePixelRatio);
 
     final size = boundsInMatteSpace.size * devicePixelRatio;
+    if (!size.width.isFinite ||
+        !size.height.isFinite ||
+        size.width.ceil() <= 0 ||
+        size.height.ceil() <= 0) {
+      return null;
+    }
 
     final buffer = StringBuffer('$hashCode Built geometry image with '
         '${geometries.length} shapes at size ${size.width}x${size.height}:\n');
